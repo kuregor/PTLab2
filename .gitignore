@@ -1,3 +1,28 @@
+# Байт-код и кэш интерпретатора Python
 __pycache__/
-.DS_Store
+*.py[cod]
+
+# Виртуальные окружения
+.venv/
+venv/
+env/
+
+# Локальные настройки и секреты
 .env
+
+# Служебные файлы Django
+db.sqlite3
+staticfiles/
+/static/
+
+# Отчёты о покрытии кода тестами
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# Настройки сред разработки и служебные файлы ОС
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

@@ -1,9 +1,4 @@
 django
-psycopg2
-dj-database-url
-gunicorn
-whitenoise
-django-heroku
-pytz
-sqlparse
+psycopg[binary]
 pyyaml
+coverage
