@@ -174,3 +174,106 @@ class PurchaseCreateTestCase(ShopTestCase):
     def test_unknown_product_returns_404(self):
         self.assertEqual(
             self.client.get(reverse('buy', args=[10000])).status_code, 404)
+
+
+class PromoSessionIsolationTestCase(ShopTestCase):
+    """Промокод одного покупателя не действует на другого."""
+
+    def setUp(self):
+        super().setUp()
+        self.other = Client()
+
+    def test_promo_of_one_visitor_does_not_open_products_to_another(self):
+        self.apply_promo("GAMER")
+
+        response = self.other.get(reverse('index'))
+        self.assertIsNone(response.context['promo'])
+        self.assertNotContains(response, "видеокарта")
+
+    def test_two_visitors_may_use_different_promo_codes(self):
+        self.apply_promo("GAMER")
+        self.other.get(reverse('index'), {'promo': 'PRO'})
+
+        self.assertQuerySetEqual(
+            self.client.get(reverse('index')).context['promo_products'],
+            [self.gamer_only])
+        self.assertQuerySetEqual(
+            self.other.get(reverse('index')).context['promo_products'],
+            [self.pro_only])
+
+    def test_purchase_page_is_closed_to_a_visitor_without_promo(self):
+        self.apply_promo("GAMER")
+        url = reverse('buy', args=[self.gamer_only.pk])
+
+        self.assertEqual(self.client.get(url).status_code, 200)
+        self.assertEqual(self.other.get(url).status_code, 404)
+
+
+class PromoChangesTestCase(ShopTestCase):
+    """Изменения промокода действуют сразу, без перезахода покупателя."""
+
+    def test_deactivating_promo_hides_its_products(self):
+        self.apply_promo("GAMER")
+
+        self.gamer.is_active = False
+        self.gamer.save()
+
+        response = self.client.get(reverse('index'))
+        self.assertIsNone(response.context['promo'])
+        self.assertNotContains(response, "видеокарта")
+        self.assertEqual(
+            self.client.get(reverse('buy',
+                                    args=[self.gamer_only.pk])).status_code,
+            404)
+
+    def test_product_removed_from_promo_becomes_public(self):
+        self.gamer.products.remove(self.gamer_only)
+
+        response = self.client.get(reverse('index'))
+        self.assertIn(self.gamer_only, response.context['products'])
+        self.assertEqual(
+            self.client.get(reverse('buy',
+                                    args=[self.gamer_only.pk])).status_code,
+            200)
+
+    def test_product_added_to_promo_disappears_from_the_showcase(self):
+        self.gamer.products.add(self.public)
+
+        response = self.client.get(reverse('index'))
+        self.assertNotIn(self.public, response.context['products'])
+        self.assertEqual(
+            self.client.get(reverse('buy',
+                                    args=[self.public.pk])).status_code, 404)
+
+
+class PurchaseScenarioTestCase(ShopTestCase):
+    """Сквозной сценарий покупки товара, закрытого промокодом."""
+
+    def test_visitor_buys_a_closed_product_and_cancels_the_promo(self):
+        buy_url = reverse('buy', args=[self.gamer_only.pk])
+
+        # Без промокода товара нет ни на витрине, ни по прямой ссылке.
+        showcase = self.client.get(reverse('index'))
+        self.assertNotContains(showcase, "видеокарта")
+        self.assertEqual(self.client.get(buy_url).status_code, 404)
+
+        # Покупатель вводит промокод и видит дополнительный товар.
+        showcase = self.apply_promo("GAMER")
+        self.assertContains(showcase, "видеокарта")
+
+        # Форма покупки открывается, покупка оформляется.
+        self.assertEqual(self.client.get(buy_url).status_code, 200)
+        response = self.client.post(buy_url,
+                                    {'product': self.gamer_only.pk,
+                                     'person': 'Иванов',
+                                     'address': 'ул. Светлая, 1'})
+        self.assertContains(response, "Спасибо за покупку, Иванов!")
+
+        purchase = Purchase.objects.get()
+        self.assertEqual(purchase.product, self.gamer_only)
+
+        # После отмены промокода товар снова недоступен, а покупка
+        # остаётся в базе.
+        self.apply_promo("")
+        self.assertEqual(self.client.get(buy_url).status_code, 404)
+        self.assertEqual(Purchase.objects.count(), 1)
