@@ -1,26 +1,138 @@
 <!DOCTYPE html>
-<html>
+<html lang="ru">
 <head>
-    <meta name="viewport" content="width=device-width" />
-    <title>Товары</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Магазин компьютеров</title>
+    <style>
+        :root {
+            --ink: #1b1f24;
+            --muted: #5c6570;
+            --line: #dfe3e8;
+            --accent: #1f6feb;
+            --promo: #8250df;
+            --bg: #f6f7f9;
+        }
+        body {
+            margin: 0;
+            padding: 32px 16px;
+            background: var(--bg);
+            color: var(--ink);
+            font: 16px/1.5 "Segoe UI", Arial, sans-serif;
+        }
+        main { max-width: 780px; margin: 0 auto; }
+        h1 { font-size: 26px; margin: 0 0 4px; }
+        h2 { font-size: 19px; margin: 32px 0 12px; }
+        .subtitle { color: var(--muted); margin: 0 0 24px; }
+        .card {
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            padding: 16px 20px;
+        }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { text-align: left; padding: 10px 8px; }
+        th { color: var(--muted); font-size: 13px; text-transform: uppercase; }
+        tbody tr + tr td { border-top: 1px solid var(--line); }
+        td.price { white-space: nowrap; font-variant-numeric: tabular-nums; }
+        td.action { text-align: right; }
+        a.buy {
+            display: inline-block;
+            padding: 6px 14px;
+            border-radius: 6px;
+            background: var(--accent);
+            color: #fff;
+            text-decoration: none;
+            font-size: 14px;
+        }
+        .promo-form { display: flex; gap: 8px; flex-wrap: wrap; }
+        .promo-form input[type=text] {
+            flex: 1 1 220px;
+            padding: 8px 10px;
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            font-size: 15px;
+        }
+        .promo-form button {
+            padding: 8px 18px;
+            border: 0;
+            border-radius: 6px;
+            background: var(--promo);
+            color: #fff;
+            font-size: 15px;
+            cursor: pointer;
+        }
+        .notice { margin-top: 12px; font-size: 15px; }
+        .notice.error { color: #b3261e; }
+        .notice.ok { color: #1a7f37; }
+        .promo-section h2 { color: var(--promo); }
+        .reset { color: var(--muted); font-size: 14px; }
+    </style>
 </head>
 <body>
-    <div>
-        <h3>Список</h3>
+<main>
+    <h1>Магазин компьютеров</h1>
+    <p class="subtitle">Комплектующие и готовые сборки</p>
+
+    <div class="card">
+        <form class="promo-form" method="get" action="{% url 'index' %}">
+            <input type="text" name="promo" placeholder="Промокод"
+                   value="{% if promo %}{{ promo.code }}{% endif %}" />
+            <button type="submit">Применить</button>
+        </form>
+        {% if promo_error %}
+            <p class="notice error">{{ promo_error }}</p>
+        {% elif promo %}
+            <p class="notice ok">
+                Промокод {{ promo.code }} применён{% if promo.description %} — {{ promo.description }}{% endif %}.
+                <a class="reset" href="{% url 'index' %}?promo=">отменить</a>
+            </p>
+        {% else %}
+            <p class="notice">Есть промокод? Введите его, чтобы увидеть дополнительные товары.</p>
+        {% endif %}
+    </div>
+
+    <h2>Товары</h2>
+    <div class="card">
         <table>
-            <tr>
-                <td><p>Наименование</p></td>
-                <td><p>Цена</p></td>
-                <td></td>
-            </tr>
+            <thead>
+                <tr><th>Наименование</th><th>Цена</th><th></th></tr>
+            </thead>
+            <tbody>
             {% for p in products %}
                 <tr>
-                    <td><p>{{ p.name }}</p></td>
-                    <td><p>{{ p.price }}</p></td>
-                    <td><p><a href="/buy/{{ p.id }}">Купить</a></p></td>
+                    <td>{{ p.name }}</td>
+                    <td class="price">{{ p.price }} ₽</td>
+                    <td class="action"><a class="buy" href="{% url 'buy' p.id %}">Купить</a></td>
                 </tr>
+            {% empty %}
+                <tr><td colspan="3">Товаров нет</td></tr>
             {% endfor %}
+            </tbody>
         </table>
     </div>
+
+    {% if promo_products %}
+    <section class="promo-section">
+        <h2>Дополнительные товары по промокоду {{ promo.code }}</h2>
+        <div class="card">
+            <table>
+                <thead>
+                    <tr><th>Наименование</th><th>Цена</th><th></th></tr>
+                </thead>
+                <tbody>
+                {% for p in promo_products %}
+                    <tr>
+                        <td>{{ p.name }}</td>
+                        <td class="price">{{ p.price }} ₽</td>
+                        <td class="action"><a class="buy" href="{% url 'buy' p.id %}">Купить</a></td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    {% endif %}
+</main>
 </body>
 </html>

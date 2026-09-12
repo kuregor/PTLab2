@@ -1,15 +1,109 @@
+# Общедоступные товары: видны покупателю без промокода
 - model: shop.product
   pk: 1
   fields:
-    name: Стол
-    price: 2000
+    name: Ноутбук «Офис 14»
+    price: 54990
 - model: shop.product
   pk: 2
   fields:
-    name: Стул
-    price: 1000
+    name: Системный блок «Базовый»
+    price: 39990
 - model: shop.product
   pk: 3
   fields:
-    name: Табурет
-    price: 500
+    name: Монитор 24" IPS
+    price: 14990
+- model: shop.product
+  pk: 4
+  fields:
+    name: Клавиатура мембранная
+    price: 1490
+- model: shop.product
+  pk: 5
+  fields:
+    name: Мышь проводная
+    price: 690
+
+# Товары, которые открывает промокод GAMER
+- model: shop.product
+  pk: 6
+  fields:
+    name: Видеокарта GeForce RTX 5070
+    price: 84990
+- model: shop.product
+  pk: 7
+  fields:
+    name: Игровой монитор 27" 240 Гц
+    price: 49990
+- model: shop.product
+  pk: 8
+  fields:
+    name: Механическая клавиатура
+    price: 8990
+
+# Товары, которые открывает промокод PRO
+- model: shop.product
+  pk: 9
+  fields:
+    name: Рабочая станция «Рендер»
+    price: 249990
+- model: shop.product
+  pk: 10
+  fields:
+    name: Монитор 32" 4K с аппаратной калибровкой
+    price: 89990
+- model: shop.product
+  pk: 11
+  fields:
+    name: Оперативная память 128 ГБ
+    price: 62990
+
+# Товары, которые открывает промокод STUDENT
+- model: shop.product
+  pk: 12
+  fields:
+    name: Ноутбук «Студент 15»
+    price: 32990
+- model: shop.product
+  pk: 13
+  fields:
+    name: Гарнитура с микрофоном
+    price: 2490
+
+# Товар отключённого промокода: не виден никому, пока промокод не включат
+- model: shop.product
+  pk: 14
+  fields:
+    name: Видеокарта GeForce RTX 4060 (распродажа)
+    price: 27990
+
+# Промокоды варианта 6: каждый открывает свой набор товаров
+- model: shop.promocode
+  pk: 1
+  fields:
+    code: GAMER
+    description: комплектующие для игрового компьютера
+    is_active: true
+    products: [6, 7, 8]
+- model: shop.promocode
+  pk: 2
+  fields:
+    code: PRO
+    description: рабочие станции для профессиональных задач
+    is_active: true
+    products: [9, 10, 11]
+- model: shop.promocode
+  pk: 3
+  fields:
+    code: STUDENT
+    description: недорогая техника для учёбы
+    is_active: true
+    products: [12, 13]
+- model: shop.promocode
+  pk: 4
+  fields:
+    code: SALE2024
+    description: прошлогодняя распродажа, промокод больше не действует
+    is_active: false
+    products: [14]
